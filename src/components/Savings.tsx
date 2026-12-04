@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SavingsGoal } from '../types';
-import { Target, Plus, Wallet, Calendar as CalendarIcon, CheckCircle2, MoreVertical, Edit, Trash2 } from 'lucide-react';
+import { Modal } from './Modal';
+import { Target, Plus, Wallet, Calendar as CalendarIcon, CheckCircle2, Edit, Trash2 } from 'lucide-react';
 
 interface SavingsProps {
   savingsGoals: SavingsGoal[];
@@ -166,90 +167,91 @@ export const Savings: React.FC<SavingsProps> = ({
       )}
 
       {/* MODAL */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 pt-10 sm:pt-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-[2rem] sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
-              <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
-                {editingGoal ? 'Edit Target' : 'Buat Target Baru'}
-              </h3>
-              <button onClick={() => setShowAddModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 hover:text-slate-700 transition-colors">
-                ✕
-              </button>
+      <Modal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title={editingGoal ? 'Edit Target' : 'Buat Target Baru'}
+      >
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              Nama Target
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Misal: Dana Darurat, Beli Rumah"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                Target Nominal (Rp)
+              </label>
+              <input
+                type="number"
+                value={targetAmount}
+                onChange={(e) => setTargetAmount(e.target.value)}
+                placeholder="0"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold tabular-nums focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white"
+                required
+              />
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Target</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Misal: Dana Darurat, Beli Rumah"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Target Nominal (Rp)</label>
-                <input
-                  type="number"
-                  value={targetAmount}
-                  onChange={(e) => setTargetAmount(e.target.value)}
-                  placeholder="0"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Sudah Terkumpul (Rp)</label>
-                <input
-                  type="number"
-                  value={currentAmount}
-                  onChange={(e) => setCurrentAmount(e.target.value)}
-                  placeholder="0"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Target Tanggal Pilihan</label>
-                <input
-                  type="date"
-                  value={targetDate}
-                  onChange={(e) => setTargetDate(e.target.value)}
-                  onKeyDown={(e) => e.preventDefault()}
-                  onClick={(e) => {
-                    const target = e.target as HTMLInputElement;
-                    if ('showPicker' in target) {
-                      try { target.showPicker(); } catch (err) {}
-                    }
-                  }}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white cursor-pointer"
-                />
-              </div>
-
-              <div className="pt-4 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 transition-colors"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm shadow-md transition-all"
-                >
-                  Simpan
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                Terkumpul (Rp)
+              </label>
+              <input
+                type="number"
+                value={currentAmount}
+                onChange={(e) => setCurrentAmount(e.target.value)}
+                placeholder="0"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold tabular-nums focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white"
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              Target Tanggal (Opsional)
+            </label>
+            <input
+              type="date"
+              value={targetDate}
+              onChange={(e) => setTargetDate(e.target.value)}
+              onKeyDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                const target = e.target as HTMLInputElement;
+                if ('showPicker' in target) {
+                  try { target.showPicker(); } catch {}
+                }
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-primary/20 outline-none transition-all dark:text-white cursor-pointer"
+            />
+          </div>
+
+          <div className="pt-2 flex gap-2.5 border-t border-slate-100 dark:border-slate-800/60">
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs sm:text-sm hover:bg-slate-200 transition-colors cursor-pointer min-h-[42px]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer min-h-[42px]"
+            >
+              Simpan
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

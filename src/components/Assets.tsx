@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Asset, AssetPlatform } from '../types';
-import { Plus, Edit2, Trash2, TrendingUp, TrendingDown, Briefcase, Bitcoin, BarChart3, Coins, X, ArrowDownToLine, ArrowUpFromLine, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import { Modal } from './Modal';
+import { Plus, Edit2, Trash2, TrendingUp, TrendingDown, Briefcase, Bitcoin, BarChart3, Coins, ArrowDownToLine, ArrowUpFromLine, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 
 interface AssetsProps {
   assets: Asset[];
@@ -25,6 +26,7 @@ export const Assets: React.FC<AssetsProps> = ({
   const [dwType, setDwType] = useState<'deposit'|'withdraw'>('deposit');
   const [dwPlatform, setDwPlatform] = useState<AssetPlatform | null>(null);
   const [dwAmount, setDwAmount] = useState('');
+  const [dwError, setDwError] = useState<string | null>(null);
 
   // Update Portfolio Value state
   const [showPortoForm, setShowPortoForm] = useState(false);
@@ -62,16 +64,20 @@ export const Assets: React.FC<AssetsProps> = ({
 
   const handleDWSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setDwError(null);
     if (!dwPlatform) return;
     const amount = parseFloat(dwAmount);
-    if (isNaN(amount) || amount <= 0) return;
+    if (isNaN(amount) || amount <= 0) {
+      setDwError('Masukkan jumlah nominal yang valid.');
+      return;
+    }
     
     if (dwType === 'deposit') {
       await onUpdatePlatform(dwPlatform.id, { total_deposit: dwPlatform.total_deposit + amount });
     } else {
       const netModal = dwPlatform.total_deposit - dwPlatform.total_withdraw;
       if (amount > netModal) {
-        alert('Jumlah withdraw tidak boleh melebihi sisa modal.');
+        setDwError(`Jumlah withdraw tidak boleh melebihi sisa modal (${formatRupiah(netModal)}).`);
         return;
       }
       await onUpdatePlatform(dwPlatform.id, { total_withdraw: dwPlatform.total_withdraw + amount });
@@ -239,14 +245,14 @@ export const Assets: React.FC<AssetsProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-3">
                       <button 
-                        onClick={() => { setDwPlatform(p); setDwType('deposit'); setShowDWForm(true); }}
-                        className="px-3 py-1.5 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors"
+                        onClick={() => { setDwPlatform(p); setDwType('deposit'); setDwAmount(''); setDwError(null); setShowDWForm(true); }}
+                        className="px-3 py-1.5 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <ArrowDownToLine className="w-3.5 h-3.5" /> Deposit
                       </button>
                       <button 
-                        onClick={() => { setDwPlatform(p); setDwType('withdraw'); setShowDWForm(true); }}
-                        className="px-3 py-1.5 bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors"
+                        onClick={() => { setDwPlatform(p); setDwType('withdraw'); setDwAmount(''); setDwError(null); setShowDWForm(true); }}
+                        className="px-3 py-1.5 bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <ArrowUpFromLine className="w-3.5 h-3.5" /> Withdraw
                       </button>
@@ -332,142 +338,226 @@ export const Assets: React.FC<AssetsProps> = ({
         )}
       </div>
 
-      {/* MODALS */}
-      {showPlatformForm && (
-        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 pt-10 sm:pt-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl p-6 shadow-2xl relative flex flex-col max-h-[90vh]">
-            <button onClick={() => setShowPlatformForm(false)} className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-              <X className="w-5 h-5" />
-            </button>
-            <h3 className="text-lg font-bold mb-4 text-slate-800 dark:text-slate-100 shrink-0">
-              {editingPlatform ? 'Edit Platform' : 'Tambah Platform'}
-            </h3>
-            <form onSubmit={handleSavePlatform} className="space-y-4 overflow-y-auto">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Nama Platform / Broker</label>
-                <input
-                  type="text" required
-                  value={platformName}
-                  onChange={(e) => setPlatformName(e.target.value)}
-                  placeholder="misal: Indodax, Ajaib, Binance"
-                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-              <button type="submit" className="w-full py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary-hover transition-colors shrink-0 mt-4">
-                Simpan
-              </button>
-            </form>
+      {/* MODALS - Viewport-locked Portals */}
+      <Modal
+        isOpen={showPlatformForm}
+        onClose={() => setShowPlatformForm(false)}
+        title={editingPlatform ? 'Edit Platform' : 'Tambah Platform'}
+        maxWidthClass="max-w-sm"
+      >
+        <form onSubmit={handleSavePlatform} className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase tracking-wide">
+              Nama Platform / Broker
+            </label>
+            <input
+              type="text"
+              required
+              value={platformName}
+              onChange={(e) => setPlatformName(e.target.value)}
+              placeholder="misal: Indodax, Ajaib, Binance"
+              className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary/20"
+            />
           </div>
-        </div>
-      )}
-
-      {showDWForm && dwPlatform && (
-        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 pt-10 sm:pt-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl p-6 shadow-2xl relative flex flex-col max-h-[90vh]">
-            <button onClick={() => setShowDWForm(false)} className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-              <X className="w-5 h-5" />
+          <div className="flex gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowPlatformForm(false)}
+              className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs sm:text-sm cursor-pointer min-h-[42px]"
+            >
+              Batal
             </button>
-            <div className="shrink-0">
-              <h3 className="text-lg font-bold mb-1 text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                {dwType === 'deposit' ? <ArrowDownToLine className="w-5 h-5 text-emerald-500"/> : <ArrowUpFromLine className="w-5 h-5 text-rose-500"/>}
-                {dwType === 'deposit' ? 'Deposit' : 'Withdraw'}
-              </h3>
-              <p className="text-xs text-slate-500 mb-4">Platform: {dwPlatform.name}</p>
+            <button
+              type="submit"
+              className="flex-1 py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary-hover transition-colors text-xs sm:text-sm cursor-pointer min-h-[42px]"
+            >
+              Simpan
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(showDWForm && dwPlatform)}
+        onClose={() => setShowDWForm(false)}
+        title={dwType === 'deposit' ? 'Deposit Modal' : 'Withdraw Modal'}
+        subtitle={dwPlatform ? `Platform: ${dwPlatform.name}` : undefined}
+        maxWidthClass="max-w-sm"
+      >
+        <form onSubmit={handleDWSubmit} className="space-y-3">
+          {dwError && (
+            <div className="p-2.5 bg-rose-50 dark:bg-red-950/30 border border-rose-200 dark:border-red-900/50 rounded-xl flex items-start gap-2 text-xs text-rose-600 dark:text-rose-400 font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{dwError}</span>
             </div>
-            <form onSubmit={handleDWSubmit} className="space-y-4 overflow-y-auto">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Jumlah (IDR)</label>
-                <input
-                  type="number" step="any" required
-                  value={dwAmount}
-                  onChange={(e) => setDwAmount(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-              <button type="submit" className={`w-full py-3 text-white font-bold rounded-xl transition-colors mt-4 shrink-0 ${dwType === 'deposit' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}`}>
-                Konfirmasi {dwType === 'deposit' ? 'Deposit' : 'Withdraw'}
-              </button>
-            </form>
+          )}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase tracking-wide">
+              Jumlah (IDR)
+            </label>
+            <input
+              type="number"
+              step="any"
+              required
+              min="1"
+              value={dwAmount}
+              onChange={(e) => {
+                setDwAmount(e.target.value);
+                setDwError(null);
+              }}
+              placeholder="Contoh: 1000000"
+              className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary/20 tabular-nums font-semibold"
+            />
           </div>
-        </div>
-      )}
-
-      {showPortoForm && portoPlatform && (
-        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 pt-10 sm:pt-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl p-6 shadow-2xl relative flex flex-col max-h-[90vh]">
-            <button onClick={() => setShowPortoForm(false)} className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-              <X className="w-5 h-5" />
+          <div className="flex gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowDWForm(false)}
+              className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs sm:text-sm cursor-pointer min-h-[42px]"
+            >
+              Batal
             </button>
-            <div className="shrink-0">
-              <h3 className="text-lg font-bold mb-1 text-slate-800 dark:text-slate-100">Update Nilai Portofolio</h3>
-              <p className="text-xs text-slate-500 mb-4">Platform: {portoPlatform.name}</p>
+            <button
+              type="submit"
+              className={`flex-1 py-2.5 text-white font-bold rounded-xl transition-colors text-xs sm:text-sm cursor-pointer min-h-[42px] ${
+                dwType === 'deposit' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+              }`}
+            >
+              Konfirmasi
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(showPortoForm && portoPlatform)}
+        onClose={() => setShowPortoForm(false)}
+        title="Update Nilai Portofolio"
+        subtitle={portoPlatform ? `Platform: ${portoPlatform.name}` : undefined}
+        maxWidthClass="max-w-sm"
+      >
+        <form onSubmit={handlePortoSubmit} className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase tracking-wide">
+              Total Nilai Saat Ini (IDR)
+            </label>
+            <input
+              type="number"
+              step="any"
+              required
+              min="0"
+              value={portoValue}
+              onChange={(e) => setPortoValue(e.target.value)}
+              className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary/20 tabular-nums font-semibold"
+            />
+          </div>
+          <div className="flex gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowPortoForm(false)}
+              className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs sm:text-sm cursor-pointer min-h-[42px]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors text-xs sm:text-sm cursor-pointer min-h-[42px]"
+            >
+              Simpan Nilai
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={showAssetForm}
+        onClose={() => setShowAssetForm(false)}
+        title={editingAsset ? 'Edit Detail Aset' : 'Tambah Detail Aset'}
+      >
+        <form onSubmit={handleSaveAsset} className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase tracking-wide">
+                Tipe
+              </label>
+              <select
+                value={assetType}
+                onChange={(e) => setAssetType(e.target.value as any)}
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none"
+              >
+                <option value="Kripto">Kripto</option>
+                <option value="Saham">Saham</option>
+                <option value="Reksadana">Reksadana</option>
+                <option value="Emas">Emas</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
             </div>
-            <form onSubmit={handlePortoSubmit} className="space-y-4 overflow-y-auto">
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Total Nilai Saat Ini (IDR)</label>
-                <input
-                  type="number" step="any" required
-                  value={portoValue}
-                  onChange={(e) => setPortoValue(e.target.value)}
-                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-              <button type="submit" className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors shrink-0 mt-4">
-                Simpan Nilai
-              </button>
-            </form>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase tracking-wide">
+                Nama / Simbol
+              </label>
+              <input
+                type="text"
+                required
+                value={assetName}
+                onChange={(e) => setAssetName(e.target.value)}
+                placeholder="misal: BTC"
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none uppercase"
+              />
+            </div>
           </div>
-        </div>
-      )}
-
-      {showAssetForm && (
-        <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center p-4 pt-10 sm:pt-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
-            <button onClick={() => setShowAssetForm(false)} className="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-              <X className="w-5 h-5" />
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Unit</label>
+              <input
+                type="number"
+                step="any"
+                required
+                value={assetQty}
+                onChange={(e) => setAssetQty(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Harga Beli</label>
+              <input
+                type="number"
+                step="any"
+                required
+                value={assetAvgPrice}
+                onChange={(e) => setAssetAvgPrice(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-500 mb-1">Saat Ini</label>
+              <input
+                type="number"
+                step="any"
+                required
+                value={assetCurrentPrice}
+                onChange={(e) => setAssetCurrentPrice(e.target.value)}
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs sm:text-sm dark:bg-slate-950 dark:text-slate-200 outline-none tabular-nums"
+              />
+            </div>
+          </div>
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/60">
+            <button
+              type="button"
+              onClick={() => setShowAssetForm(false)}
+              className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs sm:text-sm cursor-pointer min-h-[42px]"
+            >
+              Batal
             </button>
-            <h3 className="text-lg font-bold mb-4 text-slate-800 dark:text-slate-100">
-              {editingAsset ? 'Edit Detail Aset' : 'Tambah Detail Aset'}
-            </h3>
-            <form onSubmit={handleSaveAsset} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Tipe</label>
-                  <select value={assetType} onChange={(e) => setAssetType(e.target.value as any)} className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none">
-                    <option value="Kripto">Kripto</option>
-                    <option value="Saham">Saham</option>
-                    <option value="Reksadana">Reksadana</option>
-                    <option value="Emas">Emas</option>
-                    <option value="Lainnya">Lainnya</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Nama / Simbol</label>
-                  <input type="text" required value={assetName} onChange={(e) => setAssetName(e.target.value)} placeholder="misal: BTC" className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none uppercase" />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Jumlah Unit</label>
-                  <input type="number" step="any" required value={assetQty} onChange={(e) => setAssetQty(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Harga Beli Avg</label>
-                  <input type="number" step="any" required value={assetAvgPrice} onChange={(e) => setAssetAvgPrice(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 mb-1">Harga Saat Ini</label>
-                  <input type="number" step="any" required value={assetCurrentPrice} onChange={(e) => setAssetCurrentPrice(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-sm dark:bg-slate-950 dark:text-slate-200 outline-none" />
-                </div>
-              </div>
-              <button type="submit" className="w-full py-3 bg-primary text-white font-bold rounded-xl mt-4 hover:bg-primary-hover transition-colors">
-                Simpan
-              </button>
-            </form>
+            <button
+              type="submit"
+              className="flex-1 py-2.5 bg-primary text-white font-bold rounded-xl hover:bg-primary-hover transition-colors text-xs sm:text-sm cursor-pointer min-h-[42px]"
+            >
+              Simpan
+            </button>
           </div>
-        </div>
-      )}
-
+        </form>
+      </Modal>
     </div>
   );
 };

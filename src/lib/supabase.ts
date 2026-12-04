@@ -433,6 +433,31 @@ export const apiService = {
   },
 
   async addTransaction(trx: Omit<Transaction, 'id'>): Promise<{ success: boolean; data: Transaction | null; message: string }> {
+    if (trx.amount <= 0 || isNaN(trx.amount)) {
+      return { success: false, data: null, message: 'Jumlah transaksi tidak valid.' };
+    }
+
+    if (trx.type === 'Cicilan') {
+      if (!trx.installment_id) {
+        return { success: false, data: null, message: 'Pilih cicilan aktif terlebih dahulu.' };
+      }
+      const insts = getLocalData<Installment[]>('ArtaQu_insts', DEFAULT_INSTALLMENTS);
+      const targetInst = insts.find(i => i.id === trx.installment_id);
+      if (targetInst) {
+        const remaining = Math.max(0, targetInst.total_amount - targetInst.paid_amount);
+        if (remaining <= 0 || targetInst.status === 'Lunas') {
+          return { success: false, data: null, message: 'Cicilan yang dipilih sudah lunas.' };
+        }
+        if (trx.amount > remaining) {
+          return {
+            success: false,
+            data: null,
+            message: `Jumlah bayar tidak boleh melebihi sisa cicilan aktif (Rp ${remaining.toLocaleString('id-ID')}).`,
+          };
+        }
+      }
+    }
+
     const uuidId = uuidv4();
     const newTrx: Transaction = { ...trx, id: uuidId, installment_id: trx.installment_id || null };
     
@@ -455,6 +480,24 @@ export const apiService = {
     const index = trxs.findIndex(t => t.id === trx.id);
     if (index !== -1) {
       const oldTrx = trxs[index];
+      if (oldTrx && trx.type === 'Cicilan' && trx.installment_id) {
+        const diff = trx.amount - oldTrx.amount;
+        if (diff > 0) {
+          const insts = getLocalData<Installment[]>('ArtaQu_insts', DEFAULT_INSTALLMENTS);
+          const targetInst = insts.find(i => i.id === trx.installment_id);
+          if (targetInst) {
+            const remaining = Math.max(0, targetInst.total_amount - targetInst.paid_amount);
+            if (diff > remaining) {
+              return {
+                success: false,
+                data: null,
+                message: `Jumlah bayar melebihi sisa cicilan aktif (maks. Rp ${(oldTrx.amount + remaining).toLocaleString('id-ID')}).`,
+              };
+            }
+          }
+        }
+      }
+
       trxs[index] = trx;
       setLocalData('ArtaQu_trxs', trxs);
 
@@ -578,13 +621,13 @@ export const apiService = {
     return { success: true, message: 'Cicilan berhasil dihapus.' };
   },
 
-  // --- BUSINESS LOGIC HELPER: ADJUUST INSTALLMENT PAYMENT ---
+  // --- BUSINESS LOGIC HELPER: ADJUST INSTALLMENT PAYMENT ---
   async adjustInstallmentPayment(installmentId: string, amount: number): Promise<void> {
     const insts = getLocalData<Installment[]>('ArtaQu_insts', DEFAULT_INSTALLMENTS);
     const index = insts.findIndex(i => i.id === installmentId);
     if (index !== -1) {
       const inst = insts[index];
-      const newPaidAmount = Math.max(0, inst.paid_amount + amount);
+      const newPaidAmount = Math.min(inst.total_amount, Math.max(0, inst.paid_amount + amount));
       const updatedInst = {
         ...inst,
         paid_amount: newPaidAmount,

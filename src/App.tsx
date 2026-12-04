@@ -260,6 +260,7 @@ export default function App() {
       debt: 0,
       receivable: 0,
       installmentOutstanding: 0,
+      totalAssetValue: 0,
     });
     showToast('Sesi Berakhir', 'Anda telah keluar dari aplikasi.', 'success');
   };
@@ -623,11 +624,13 @@ export default function App() {
           {activeView === 'installments' && (
             <Installments
               installments={installments}
+              totalActiveInstallment={dashboardData.installmentOutstanding}
               formatRupiah={formatRupiah}
               formatDate={formatDate}
               onAddInstallment={handleAddInstallment}
               onEditInstallment={handleEditInstallment}
               onDeleteInstallment={handleDeleteInstallment}
+              onPayInstallment={handleAddTransaction}
               filterCreditor={filterCreditor}
               onSetFilterCreditor={setFilterCreditor}
             />

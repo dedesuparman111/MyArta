@@ -4,8 +4,9 @@
  */
 
 import React, { useState } from 'react';
-import { Settings as SettingsIcon, Sun, Moon, Palette, Database, Trash2, ShieldCheck, HelpCircle, Terminal, KeyRound } from 'lucide-react';
+import { Settings as SettingsIcon, Sun, Moon, Palette, Trash2, ShieldCheck, KeyRound } from 'lucide-react';
 import { isSupabaseConfigured, apiService } from '../lib/supabase';
+import { Modal } from './Modal';
 
 interface SettingsProps {
   theme: 'light' | 'dark';
@@ -194,20 +195,30 @@ export const Settings: React.FC<SettingsProps> = ({
           </div>
         )}
 
-        {!showResetConfirm ? (
-          <button
-            onClick={() => setShowResetConfirm(true)}
-            className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-red-950/20 dark:text-red-400 dark:hover:bg-red-950/40 rounded-xl font-bold text-xs transition cursor-pointer"
-          >
-            Hapus Semua Data
-          </button>
-        ) : (
-          <form onSubmit={handleVerifyAndReset} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-4">
-            <p className="text-xs font-extrabold text-slate-800 dark:text-slate-200 leading-normal">
-              ⚠️ Konfirmasi Hapus Data: Silakan masukkan PIN Keamanan Anda untuk melanjutkan.
-            </p>
-            
-            <div className="max-w-xs">
+        <button
+          onClick={() => {
+            setPinInput('');
+            setPinError(false);
+            setShowResetConfirm(true);
+          }}
+          className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-red-950/20 dark:text-red-400 dark:hover:bg-red-950/40 rounded-xl font-bold text-xs transition cursor-pointer"
+        >
+          Hapus Semua Data
+        </button>
+
+        <Modal
+          isOpen={showResetConfirm}
+          onClose={() => {
+            setShowResetConfirm(false);
+            setPinInput('');
+            setPinError(false);
+          }}
+          title="Konfirmasi Hapus Data"
+          subtitle="Masukkan PIN keamanan 6-digit untuk mereset semua data"
+          maxWidthClass="max-w-sm"
+        >
+          <form onSubmit={handleVerifyAndReset} className="space-y-4">
+            <div>
               <input
                 type="password"
                 required
@@ -215,22 +226,16 @@ export const Settings: React.FC<SettingsProps> = ({
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder="PIN 6-Digit"
-                className="w-full text-center tracking-widest text-lg font-extrabold p-2 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 dark:text-slate-100 outline-none focus:border-red-500"
+                className="w-full text-center tracking-widest text-lg font-extrabold p-2.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-950 dark:text-slate-100 outline-none focus:border-rose-500"
               />
               {pinError && (
-                <p className="text-[10px] text-red-500 font-semibold mt-1">
-                  ❌ PIN salah! Silakan periksa PIN legacy Anda (Bantuan: 399339).
+                <p className="text-[11px] text-rose-500 font-semibold mt-1.5 text-center">
+                  PIN salah! Periksa PIN keamanan Anda (Bantuan: 399339).
                 </p>
               )}
             </div>
 
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition cursor-pointer"
-              >
-                Ya, Reset Sekarang
-              </button>
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -238,13 +243,19 @@ export const Settings: React.FC<SettingsProps> = ({
                   setPinInput('');
                   setPinError(false);
                 }}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold transition cursor-pointer"
+                className="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition cursor-pointer min-h-[42px]"
               >
                 Batal
               </button>
+              <button
+                type="submit"
+                className="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition cursor-pointer min-h-[42px]"
+              >
+                Ya, Reset
+              </button>
             </div>
           </form>
-        )}
+        </Modal>
       </div>
     </div>
   );

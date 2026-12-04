@@ -75,21 +75,21 @@ export const Auth: React.FC<AuthProps> = ({ onAuthSuccess }) => {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 rounded-3xl shadow-2xl p-8 relative overflow-hidden transition-all duration-300">
+    <div className="min-h-[100dvh] flex items-center justify-center p-3 sm:p-4">
+      <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/60 rounded-3xl shadow-2xl p-5 sm:p-8 relative overflow-hidden transition-all duration-300">
         
         {/* Glow ambient background details */}
         <div className="absolute top-0 right-0 w-48 h-48 bg-primary/10 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-indigo-400/10 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 mx-auto mb-4">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-3 sm:mb-4">
             <img src="/logo.png" alt="ArtaQu Logo" className="w-full h-full object-contain rounded-2xl shadow-sm" />
           </div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
             ArtaQu Financials
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
             Kelola dan sinkronisasikan catatan keuangan Anda dengan aman.
           </p>
         </div>
